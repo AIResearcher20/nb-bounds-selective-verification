@@ -155,26 +155,20 @@ def nb_bounds_for_pred(y, r, pred, pi, w, lam_low, lam_high, alpha=0.05):
     q_val = max(q_hat, 1e-6)
 
     candidates = []
-    for lam in (lam_low, lam_high):
-        if lam <= 0:
-            continue
-        rho1_min = max(a_val / q_val, 1e-6)
-        rho0_min = max(b_val / q_val, 1e-6)
-        if rho1_min >= 1.0 or rho0_min >= 1.0:
-            continue
-        denom = lam * (1.0 - rho1_min) + rho1_min
-        if denom <= 0:
-            continue
-        r0_lo = max(rho0_min, rho1_min / denom)
-        if r0_lo >= 1.0 - 1e-12:
-            continue
-
-        def f(r0):
-            r1 = lam * r0 / (1.0 - r0 + lam * r0)
-            return pi * a_val / r1 - (1.0 - pi) * b_val / r0 * w
-
-        v = f(r0_lo)
-        candidates.append(v)
+    for rho1 in np.linspace(1e-6, 1.0 - 1e-6, 200):
+        for lam in (lam_low, lam_high):
+            if lam <= 0:
+                continue
+            denom = lam * (1.0 - rho1) + rho1
+            if denom <= 0:
+                continue
+            rho0 = rho1 / denom
+            if rho0 <= 0 or rho0 > 1.0:
+                continue
+            if rho1 < a_val / q_val or rho0 < b_val / q_val:
+                continue
+            val = pi * a_val / rho1 - (1.0 - pi) * b_val / rho0 * w
+            candidates.append(val)
 
     if not candidates:
         return 0.0, 0.0
