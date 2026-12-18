@@ -3,21 +3,18 @@ import json
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from src.data import load_diabetes_130, bin_scores, compute_bin_stats
+from src.data import load_diabetes_130
 from src.simulation import simulate_verification, true_nb
-from src.bounds import nb_bounds_simultaneous
+from src.bounds import nb_bounds_for_pred
 
 
-def run_once(y, score, seed, n_bins, alpha, lam, w):
+def run_once(y, score, seed, alpha, lam, w):
     r = simulate_verification(y, score, alpha0=0.0, alpha1=2.0, alpha2=2.0, seed=seed)
-    bins = bin_scores(score, n_bins=n_bins)
-    stats = compute_bin_stats(y, r, bins, n_bins=n_bins)
-    pi = float(y.mean())
-    n = len(y)
-    nb_low, nb_high = nb_bounds_simultaneous(
-        stats, n, n_bins, pi, w, 1.0 / lam, lam, alpha=alpha
-    )
     pred = (score >= 0.5).astype(int)
+    pi = float(y.mean())
+    nb_low, nb_high = nb_bounds_for_pred(
+        y, r, pred, pi, w, 1.0 / lam, lam, alpha=alpha
+    )
     nb_true = true_nb(y, pred, w)
     covered = bool(nb_low <= nb_true <= nb_high)
     return {
@@ -30,7 +27,7 @@ def run_once(y, score, seed, n_bins, alpha, lam, w):
     }
 
 
-def run(seed=42, n_trials=200, n_bins=10, alpha=0.05, lam=2.0, w=1.0):
+def run(seed=42, n_trials=200, alpha=0.05, lam=2.0, w=1.0):
     os.makedirs("results", exist_ok=True)
     X, y = load_diabetes_130()
     model = LogisticRegression(max_iter=2000, n_jobs=1).fit(X, y)
@@ -38,7 +35,7 @@ def run(seed=42, n_trials=200, n_bins=10, alpha=0.05, lam=2.0, w=1.0):
 
     rows = []
     for t in range(n_trials):
-        rows.append(run_once(y, score, seed + t, n_bins, alpha, lam, w))
+        rows.append(run_once(y, score, seed + t, alpha, lam, w))
 
     df = pd.DataFrame(rows)
     df.to_csv("results/exp1_coverage_trials.csv", index=False)
@@ -49,7 +46,6 @@ def run(seed=42, n_trials=200, n_bins=10, alpha=0.05, lam=2.0, w=1.0):
         "n_trials": n_trials,
         "alpha": alpha,
         "lam": lam,
-        "n_bins": n_bins,
         "coverage": coverage,
         "target_coverage": 1.0 - alpha,
         "coverage_ok": bool(coverage >= 1.0 - alpha - 0.02),
