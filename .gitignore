@@ -1,0 +1,6 @@
+results/
+data/raw/
+*.pyc
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
