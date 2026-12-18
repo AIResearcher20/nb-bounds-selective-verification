@@ -33,7 +33,7 @@ jobs:
       - name: Download dataset
         run: |
           mkdir -p data/raw
-          wget -q https://archive.ics.uci.edu/static/public/296/diabetes+130+us+hospitals+for+readmission.zip -O data/raw/diabetes.zip
+          wget -q https://archive.ics.uci.edu/static/public/296/diabetes+130-us+hospitals+for+years+1999-2008.zip -O data/raw/diabetes.zip
           unzip -q -o data/raw/diabetes.zip -d data/raw/
           ls data/raw/
       - name: Run experiment
