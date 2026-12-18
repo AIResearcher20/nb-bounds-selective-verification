@@ -1,5 +1,12 @@
 import numpy as np
-from src.bounds import nb_bounds_for_score, nb_bounds_total, hoeffding_epsilon
+from src.bounds import (
+    nb_bounds_for_score,
+    nb_bounds_total,
+    nb_naive_bounds,
+    hoeffding_epsilon,
+    nb_bounds_simultaneous,
+    nb_bounds_for_pred,
+)
 
 
 def test_mar_lower_equals_upper_when_lambda_one():
@@ -33,4 +40,23 @@ def test_total_sum():
         {"bin": 1, "q": 0.3, "a": 0.03, "b": 0.05},
     ]
     lo, hi = nb_bounds_total(bin_data, 0.2, 1.0, 0.5, 2.0)
+    assert lo <= hi
+
+
+def test_simultaneous_order():
+    bin_data = [
+        {"bin": 0, "q": 0.2, "a": 0.05, "b": 0.10},
+        {"bin": 1, "q": 0.3, "a": 0.03, "b": 0.05},
+    ]
+    lo, hi = nb_bounds_simultaneous(bin_data, 1000, 10, 0.2, 1.0, 0.5, 2.0, 0.05)
+    assert lo <= hi
+
+
+def test_for_pred_order():
+    rng = np.random.default_rng(0)
+    n = 2000
+    y = rng.binomial(1, 0.2, n)
+    r = rng.binomial(1, 0.5, n)
+    pred = rng.binomial(1, 0.3, n)
+    lo, hi = nb_bounds_for_pred(y, r, pred, 0.2, 1.0, 0.5, 2.0, 0.05)
     assert lo <= hi
