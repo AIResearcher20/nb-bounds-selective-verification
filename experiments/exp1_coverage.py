@@ -10,7 +10,8 @@ from src.bounds import nb_bounds_for_pred
 
 def run_once(y, score, seed, alpha, lam, w):
     r = simulate_verification(y, score, alpha0=0.0, alpha1=2.0, alpha2=2.0, seed=seed)
-    pred = (score >= 0.5).astype(int)
+    threshold = float(np.quantile(score, 0.8))
+    pred = (score >= threshold).astype(int)
     pi = float(y.mean())
     nb_low, nb_high = nb_bounds_for_pred(
         y, r, pred, pi, w, 1.0 / lam, lam, alpha=alpha
